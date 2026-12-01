@@ -15,7 +15,7 @@
 // turkey, no ranch-mayo, no last-slice, no butter-in-fridge. Also avoids
 // pineapple on pizza — the single most reheated unpopular food opinion,
 // which the judge's originality criterion explicitly punishes.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 const LINE =
@@ -36,3 +36,14 @@ if (LINE.trim().length === 0 || /[\r\n]/.test(LINE)) {
 
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, LINE, "utf8");
+
+// Read the file back and verify the write landed byte-exact: the sealed
+// scorer reads these exact bytes, so a short write or an added newline
+// must fail loudly here instead of shipping a corrupted entry.
+const written = readFileSync(OUT);
+const expected = Buffer.from(LINE, "utf8");
+if (!written.equals(expected)) {
+  throw new Error(
+    `entry.txt mismatch: wrote ${written.length} bytes, expected ${expected.length}`,
+  );
+}
